@@ -18,6 +18,11 @@ const chatSlice = createSlice({
     setConversations: (state, action) => {
       state.conversations = action.payload;
     },
+    removeConversation: (state, action) => {
+      state.conversations = state.conversations.filter(
+        (conversation) => conversation._id !== action.payload,
+      );
+    },
     clearCurrentChat: (state) => {
       state.messages = [];
     },
@@ -40,5 +45,5 @@ const chatSlice = createSlice({
   }
 })
 export const {addMessage,setMessages,setConversationId,
-  clearCurrentChat,setConversations,clearConversationId,removeMessage,appendMessageChunk} = chatSlice.actions;
+  clearCurrentChat,setConversations,removeConversation,clearConversationId,removeMessage,appendMessageChunk} = chatSlice.actions;
 export default chatSlice.reducer;

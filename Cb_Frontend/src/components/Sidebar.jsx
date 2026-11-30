@@ -1,12 +1,14 @@
 import { useSelector,useDispatch } from "react-redux";
-import {clearCurrentChat,setMessages,setConversationId,clearConversationId} from '../features/chat/chatSlice'
-import {getOneConversation} from './service'
+import { useState } from "react";
+import {clearCurrentChat,setMessages,setConversationId,clearConversationId,removeConversation} from '../features/chat/chatSlice'
+import {deleteConversation as deleteConversationRequest,getOneConversation} from './service'
 
 function Sidebar({ isOpen = false, onClose }) {
   const conversations = useSelector((state) => state.chat.conversations)
   const activeConversationId = useSelector((state) => state.chat.conversationId)
   const dispatch = useDispatch();
-  console.log(conversations)
+  const [deletingConversationId, setDeletingConversationId] = useState(null);
+  const [deleteError, setDeleteError] = useState("");
 
   async function handleNewChat(){
     dispatch(clearCurrentChat())
@@ -27,6 +29,29 @@ function Sidebar({ isOpen = false, onClose }) {
     }
     else{
       console.log("Coversation Not found in the db")
+    }
+  }
+
+  async function handleDeleteConversation(conversation) {
+    if (!window.confirm(`Delete "${conversation.title}" and all its messages?`)) {
+      return;
+    }
+
+    setDeleteError("");
+    setDeletingConversationId(conversation._id);
+    try {
+      await deleteConversationRequest(conversation._id);
+      dispatch(removeConversation(conversation._id));
+
+      if (activeConversationId === conversation._id) {
+        dispatch(clearCurrentChat());
+        dispatch(clearConversationId());
+        localStorage.removeItem("conversationId");
+      }
+    } catch (error) {
+      setDeleteError(error.message);
+    } finally {
+      setDeletingConversationId(null);
     }
   }
 
@@ -78,44 +103,62 @@ function Sidebar({ isOpen = false, onClose }) {
         <div className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-(--text)">
           Recent conversations
         </div>
+        {deleteError && (
+          <p className="mb-2 px-2 text-xs text-red-600" role="alert">
+            {deleteError}
+          </p>
+        )}
         <nav className="chat-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto" aria-label="Past conversations">
           {conversations.length > 0 ? (
             conversations.map((conversation) => {
               const isActive = conversation._id === activeConversationId;
 
               return (
-                <button
-                  className={`group flex w-full min-w-0 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent) ${
-                    isActive
-                      ? "border-(--accent-border) bg-(--accent-bg) font-semibold text-(--accent) shadow-sm"
-                      : "border-transparent text-(--text-h) hover:border-(--border) hover:bg-(--bg)"
-                  }`}
-                  key={conversation._id}
-                  id={conversation._id}
-                  type="button"
-                  title={conversation.title}
-                  aria-pressed={isActive}
-                  onClick={handleConversation}
-                >
-                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition ${
-                    isActive
-                      ? "bg-(--accent) text-white"
-                      : "bg-white/70 text-(--accent) group-hover:bg-(--accent-bg)"
-                  }`}>
-                    <svg viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-                      <path d="M7 18.5 3.5 20l1.2-3.6A8 8 0 1 1 7 18.5Z" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M8 10h8M8 13.5h5" strokeLinecap="round" />
+                <div className="group flex items-center gap-1" key={conversation._id}>
+                  <button
+                    className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--accent) ${
+                      isActive
+                        ? "border-(--accent-border) bg-(--accent-bg) font-semibold text-(--accent) shadow-sm"
+                        : "border-transparent text-(--text-h) hover:border-(--border) hover:bg-(--bg)"
+                    }`}
+                    id={conversation._id}
+                    type="button"
+                    title={conversation.title}
+                    aria-pressed={isActive}
+                    onClick={handleConversation}
+                  >
+                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition ${
+                      isActive
+                        ? "bg-(--accent) text-white"
+                        : "bg-white/70 text-(--accent) group-hover:bg-(--accent-bg)"
+                    }`}>
+                      <svg viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                        <path d="M7 18.5 3.5 20l1.2-3.6A8 8 0 1 1 7 18.5Z" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M8 10h8M8 13.5h5" strokeLinecap="round" />
+                      </svg>
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{conversation.title}</span>
+                    <svg viewBox="0 0 24 24" fill="none" className={`size-4 shrink-0 transition ${
+                      isActive
+                        ? "text-(--accent) opacity-100"
+                        : "text-(--text) opacity-0 group-hover:opacity-70"
+                    }`} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                      <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-medium">{conversation.title}</span>
-                  <svg viewBox="0 0 24 24" fill="none" className={`size-4 shrink-0 transition ${
-                    isActive
-                      ? "text-(--accent) opacity-100"
-                      : "text-(--text) opacity-0 group-hover:opacity-70"
-                  }`} stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                    <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
+                  </button>
+                  <button
+                    className="flex size-9 shrink-0 items-center justify-center rounded-lg text-(--text) opacity-70 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-600 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                    type="button"
+                    aria-label={`Delete ${conversation.title}`}
+                    title="Delete conversation"
+                    disabled={deletingConversationId !== null}
+                    onClick={() => handleDeleteConversation(conversation)}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                      <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 13h11l1-13M9 7V4h6v3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </div>
               );
             })
           ) : (

@@ -19,6 +19,20 @@ export const getOneConversation = async (conversationId) =>{
   }
 }
 
+export const deleteConversation = async (conversationId) => {
+  const response = await fetch(`http://localhost:3010/api/conversations/${conversationId}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to delete conversation");
+  }
+
+  return result;
+};
+
 export const sendQuery = async (message, conversationId, onChunk, onMetadata) => {
   if (typeof onChunk !== "function") {
     throw new TypeError("onChunk must be a function");
