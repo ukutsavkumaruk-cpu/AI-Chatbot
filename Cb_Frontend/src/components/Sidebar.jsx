@@ -10,7 +10,7 @@ function Sidebar({ isOpen = false, onClose }) {
   const dispatch = useDispatch();
   const [deletingConversationId, setDeletingConversationId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
-
+  
   async function handleNewChat(){
     dispatch(clearCurrentChat())
     dispatch(clearConversationId())
@@ -181,7 +181,7 @@ function Sidebar({ isOpen = false, onClose }) {
                 <path d="M5.5 20c.6-3.2 2.8-5 6.5-5s5.9 1.8 6.5 5" strokeLinecap="round" />
               </svg>
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm font-medium text-(--text-h)">{currUser}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-(--text-h)">{currUser?.name || "User"}</span>
             <svg viewBox="0 0 24 24" fill="none" className="size-4 text-(--text)" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
